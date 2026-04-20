@@ -50,7 +50,7 @@
  *
  *       This parameter must be greater than 0.
  */
-#define HS_WATCHDOG_TIMEOUT_VALUE 10000
+#define HS_WATCHDOG_TIMEOUT_VALUE 2000
 
 /**
  *  \brief Time to wait after performing processing (in milliseconds)
@@ -83,7 +83,7 @@
  *       (#HS_WATCHDOG_TIMEOUT_VALUE * 1000) - HS runtime in ms
  *       otherwise HS may not be able to service the watchdog in time.
  */
-#define HS_WAKEUP_TIMEOUT 1200
+#define HS_WAKEUP_TIMEOUT 1000
 
 /**
  * \brief CPU aliveness output string
@@ -96,7 +96,7 @@
  *       None.
  *
  */
-#define HS_CPU_ALIVE_STRING "."
+#define HS_CPU_ALIVE_STRING "HS ALIVE"
 
 /**
  * \brief CPU aliveness output period
@@ -200,7 +200,7 @@
  *       This should be greater than or equal to the Startup Sync timeout for
  *       any application in the Application Monitor Table.
  */
-#define HS_STARTUP_SYNC_TIMEOUT 65000
+#define HS_STARTUP_SYNC_TIMEOUT 6500
 
 /**
  * \brief Default State of the Application Monitor
@@ -224,7 +224,7 @@
  *  \par Limits:
  *       Must be HS_STATE_ENABLED or HS_STATE_DISABLED
  */
-#define HS_EVENTMON_DEFAULT_STATE HS_STATE_ENABLED
+#define HS_EVENTMON_DEFAULT_STATE HS_STATE_DISABLED
 
 /**
  * \brief Default State of the Aliveness Indicator
@@ -248,7 +248,7 @@
  *  \par Limits:
  *       Must be HS_STATE_ENABLED or HS_STATE_DISABLED
  */
-#define HS_CPUHOG_DEFAULT_STATE HS_STATE_ENABLED
+#define HS_CPUHOG_DEFAULT_STATE HS_STATE_DISABLED
 
 /**
  * \brief Application Monitor Table (AMT) filename
