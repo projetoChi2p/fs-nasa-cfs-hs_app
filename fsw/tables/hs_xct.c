@@ -98,4 +98,6 @@ HS_XCTEntry_t HS_ExeCount_Tbl[HS_MAX_EXEC_CNT_SLOTS] = {
     { "",         0, HS_XCTResType_NOTYPE   },
 };
 
+#ifndef HS_APP_USE_STATIC_TABLE
 CFE_TBL_FILEDEF(HS_ExeCount_Tbl, HS.ExeCount_Tbl, HS ExeCount Table, hs_xct.tbl)
+#endif

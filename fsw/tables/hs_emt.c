@@ -30,11 +30,13 @@
 #include "hs_tbldefs.h"
 #include "cfe_tbl_filedef.h"
 
+#ifndef HS_APP_USE_STATIC_TABLE
 CFE_TBL_FileDef_t CFE_TBL_FileDef = { "HS_EventMon_Tbl",
                                       HS_APP_NAME ".EventMon_Tbl",
                                       "HS EventMon Table",
                                       "hs_emt.tbl",
                                       (sizeof(HS_EMTEntry_t) * HS_MAX_MONITORED_EVENTS) };
+#endif
 
 HS_EMTEntry_t HS_EventMon_Tbl[HS_MAX_MONITORED_EVENTS] = {
     /*          AppName                    NullTerm EventID        ActionType */

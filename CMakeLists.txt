@@ -20,6 +20,20 @@ else()
   )
 endif()
 
+# Static tables (mission toolchain option HS_APP_USE_STATIC_TABLE): the table sources are
+# compiled into the app instead of being built as .tbl files. The mission copy in
+# <mission>_defs/tables/ is used when there is one, otherwise fsw/tables/.
+if(HS_APP_USE_STATIC_TABLE)
+  foreach(HS_TBL hs_amt hs_emt hs_mat hs_xct)
+    cfe_locate_implementation_file(HS_TBL_SRC_${HS_TBL} "${HS_TBL}.c"
+      FALLBACK_FILE "${CMAKE_CURRENT_SOURCE_DIR}/fsw/tables/${HS_TBL}.c"
+      SUBDIR tables
+    )
+    list(APPEND APP_SRC_FILES ${HS_TBL_SRC_${HS_TBL}})
+  endforeach()
+  add_definitions(-DHS_APP_USE_STATIC_TABLE=1)
+endif()
+
 # Create the app module
 add_cfe_app(hs ${APP_SRC_FILES})
 
@@ -34,7 +48,9 @@ set(APP_TABLE_FILES
   fsw/tables/hs_emt.c
 )
 
-add_cfe_tables(hs ${APP_TABLE_FILES})
+if(NOT HS_APP_USE_STATIC_TABLE)
+  add_cfe_tables(hs ${APP_TABLE_FILES})
+endif()
 
 # If UT is enabled, then add the tests from the subdirectory
 # Note that this is an app, and therefore does not provide

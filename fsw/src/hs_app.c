@@ -40,6 +40,21 @@
 #include "hs_dispatch.h"
 #include "hs_verify.h"
 
+/*
+** Table source selection.
+** Can be selected to load from the filesystem or use the static linked version.
+** See HS_APP_USE_STATIC_TABLE flag on toolchain file.
+*/
+#ifdef HS_APP_USE_STATIC_TABLE
+extern HS_AMTEntry_t       HS_AppMon_Tbl[HS_MAX_MONITORED_APPS];
+extern HS_EMTEntry_t       HS_EventMon_Tbl[HS_MAX_MONITORED_EVENTS];
+extern HS_MATEntry_t       HS_MsgActs_Tbl[HS_MAX_MSG_ACT_TYPES];
+extern HS_XCTEntry_t       HS_ExeCount_Tbl[HS_MAX_EXEC_CNT_SLOTS];
+#define HS_TBL_LOAD(handle, filename, symbol) CFE_TBL_Load(handle, CFE_TBL_SRC_ADDRESS, (const void *)(symbol))
+#else
+#define HS_TBL_LOAD(handle, filename, symbol) CFE_TBL_Load(handle, CFE_TBL_SRC_FILE, (const void *)(filename))
+#endif
+
 typedef struct
 {
     HS_State_Enum_t *LocalRef;
@@ -523,7 +538,7 @@ CFE_Status_t HS_TblInit(void)
     }
 
     /* Load the HS Execution Counters Table */
-    Status = CFE_TBL_Load(HS_AppData.XCTableHandle, CFE_TBL_SRC_FILE, (const void *)HS_XCT_FILENAME);
+    Status = HS_TBL_LOAD(HS_AppData.XCTableHandle, HS_XCT_FILENAME, HS_ExeCount_Tbl);
     if (Status != CFE_SUCCESS)
     {
         CFE_EVS_SendEvent(HS_XCT_LD_ERR_EID,
@@ -534,7 +549,7 @@ CFE_Status_t HS_TblInit(void)
     }
 
     /* Load the HS Applications Monitor Table */
-    Status = CFE_TBL_Load(HS_AppData.AMTableHandle, CFE_TBL_SRC_FILE, (const void *)HS_AMT_FILENAME);
+    Status = HS_TBL_LOAD(HS_AppData.AMTableHandle, HS_AMT_FILENAME, HS_AppMon_Tbl);
     if (Status != CFE_SUCCESS)
     {
         CFE_EVS_SendEvent(HS_AMT_LD_ERR_EID,
@@ -549,7 +564,7 @@ CFE_Status_t HS_TblInit(void)
     }
 
     /* Load the HS Events Monitor Table */
-    Status = CFE_TBL_Load(HS_AppData.EMTableHandle, CFE_TBL_SRC_FILE, (const void *)HS_EMT_FILENAME);
+    Status = HS_TBL_LOAD(HS_AppData.EMTableHandle, HS_EMT_FILENAME, HS_EventMon_Tbl);
     if (Status != CFE_SUCCESS)
     {
         CFE_EVS_SendEvent(HS_EMT_LD_ERR_EID,
@@ -564,7 +579,7 @@ CFE_Status_t HS_TblInit(void)
     }
 
     /* Load the HS Message Actions Table */
-    Status = CFE_TBL_Load(HS_AppData.MATableHandle, CFE_TBL_SRC_FILE, (const void *)HS_MAT_FILENAME);
+    Status = HS_TBL_LOAD(HS_AppData.MATableHandle, HS_MAT_FILENAME, HS_MsgActs_Tbl);
     if (Status != CFE_SUCCESS)
     {
         CFE_EVS_SendEvent(HS_MAT_LD_ERR_EID,

@@ -98,4 +98,6 @@ HS_AMTEntry_t HS_AppMon_Tbl[HS_MAX_MONITORED_APPS] = {
     { "",         0, 10, HS_AMTActType_NOACT },
 };
 
+#ifndef HS_APP_USE_STATIC_TABLE
 CFE_TBL_FILEDEF(HS_AppMon_Tbl, HS.AppMon_Tbl, HS AppMon Table, hs_amt.tbl)
+#endif
