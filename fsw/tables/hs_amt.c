@@ -33,43 +33,6 @@
 HS_AMTEntry_t HS_AppMon_Tbl[HS_MAX_MONITORED_APPS] = {
     /*          AppName                    NullTerm CycleCount     ActionType */
 
-<<<<<<< HEAD
-    /*   0 */ {"CFE_ES",      0, 10, HS_AMT_ACT_EVENT},
-    /*   1 */ {"CFE_EVS",     0, 10, HS_AMT_ACT_EVENT},
-    /*   2 */ {"CFE_TIME",    0, 10, HS_AMT_ACT_EVENT},
-    /*   3 */ {"CFE_TBL",     0, 10, HS_AMT_ACT_EVENT},
-    /*   4 */ {"CFE_SB",      0, 10, HS_AMT_ACT_EVENT},
-    /*   5 */ {"TO_CON_APP",  0, 2, HS_AMT_ACT_EVENT},
-    /*   6 */ {"MXM_APP",     0, 2, HS_AMT_ACT_EVENT},
-    /*   7 */ {"HUFF_APP",    0, 2, HS_AMT_ACT_EVENT},
-    /*   8 */ {"SCH_LAB_APP", 0, 2, HS_AMT_ACT_EVENT},
-    /*   9 */ {"", 0, 10, HS_AMT_ACT_NOACT},
-    /*  10 */ {"", 0, 10, HS_AMT_ACT_NOACT},
-    /*  11 */ {"", 0, 10, HS_AMT_ACT_NOACT},
-    /*  12 */ {"", 0, 10, HS_AMT_ACT_NOACT},
-    /*  13 */ {"", 0, 10, HS_AMT_ACT_NOACT},
-    /*  14 */ {"", 0, 10, HS_AMT_ACT_NOACT},
-    /*  15 */ {"", 0, 10, HS_AMT_ACT_NOACT},
-    /*  16 */ {"", 0, 10, HS_AMT_ACT_NOACT},
-    /*  17 */ {"", 0, 10, HS_AMT_ACT_NOACT},
-    /*  18 */ {"", 0, 10, HS_AMT_ACT_NOACT},
-    /*  19 */ {"", 0, 10, HS_AMT_ACT_NOACT},
-    /*  20 */ {"", 0, 10, HS_AMT_ACT_NOACT},
-    /*  21 */ {"", 0, 10, HS_AMT_ACT_NOACT},
-    /*  22 */ {"", 0, 10, HS_AMT_ACT_NOACT},
-    /*  23 */ {"", 0, 10, HS_AMT_ACT_NOACT},
-    /*  24 */ {"", 0, 10, HS_AMT_ACT_NOACT},
-    /*  25 */ {"", 0, 10, HS_AMT_ACT_NOACT},
-    /*  26 */ {"", 0, 10, HS_AMT_ACT_NOACT},
-    /*  27 */ {"", 0, 10, HS_AMT_ACT_NOACT},
-    /*  28 */ {"", 0, 10, HS_AMT_ACT_NOACT},
-    /*  29 */ {"", 0, 10, HS_AMT_ACT_NOACT},
-    /*  30 */ {"", 0, 10, HS_AMT_ACT_NOACT},
-    /*  31 */ {"", 0, 10, HS_AMT_ACT_NOACT},
-};
-
-CFE_TBL_FILEDEF(HS_AppMon_Tbl, HS_APP.AppMon_Tbl, HS AppMon Table, hs_amt.tbl)
-=======
     /*   0 */ { "CFE_ES",   0, 10, HS_AMTActType_NOACT },
     /*   1 */
     { "CFE_EVS",  0, 10, HS_AMTActType_NOACT },
@@ -138,4 +101,3 @@ CFE_TBL_FILEDEF(HS_AppMon_Tbl, HS_APP.AppMon_Tbl, HS AppMon Table, hs_amt.tbl)
 #ifndef HS_APP_USE_STATIC_TABLE
 CFE_TBL_FILEDEF(HS_AppMon_Tbl, HS.AppMon_Tbl, HS AppMon Table, hs_amt.tbl)
 #endif
->>>>>>> update-draco

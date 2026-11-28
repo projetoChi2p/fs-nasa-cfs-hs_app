@@ -35,11 +35,11 @@ if(HS_APP_USE_STATIC_TABLE)
 endif()
 
 # Create the app module
-add_cfe_app(hs_app ${APP_SRC_FILES})
+add_cfe_app(hs ${APP_SRC_FILES})
 
 # This permits direct access to public headers in the fsw/inc directory
-target_include_directories(hs_app PUBLIC fsw/inc)
-add_cfe_app_dependency(hs_app iodriver)
+target_include_directories(hs PUBLIC fsw/inc)
+add_cfe_app_dependency(hs iodriver)
 
 set(APP_TABLE_FILES
   fsw/tables/hs_mat.c

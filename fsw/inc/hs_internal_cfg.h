@@ -47,12 +47,8 @@
  *
  *       This parameter must be greater than 0.
  */
-<<<<<<< HEAD:config/default_hs_internal_cfg.h
-#define HS_WATCHDOG_TIMEOUT_VALUE 2000
-=======
 #define HS_WATCHDOG_TIMEOUT_VALUE         HS_INTERNAL_CFGVAL(WATCHDOG_TIMEOUT_VALUE)
 #define DEFAULT_HS_WATCHDOG_TIMEOUT_VALUE 10000
->>>>>>> update-draco:fsw/inc/hs_internal_cfg.h
 
 /**
  *  \brief Time to wait after performing processing (in milliseconds)
@@ -86,12 +82,8 @@
  *       (#HS_WATCHDOG_TIMEOUT_VALUE * 1000) - HS runtime in ms
  *       otherwise HS may not be able to service the watchdog in time.
  */
-<<<<<<< HEAD:config/default_hs_internal_cfg.h
-#define HS_WAKEUP_TIMEOUT 1000
-=======
 #define HS_WAKEUP_TIMEOUT         HS_INTERNAL_CFGVAL(WAKEUP_TIMEOUT)
 #define DEFAULT_HS_WAKEUP_TIMEOUT 1200
->>>>>>> update-draco:fsw/inc/hs_internal_cfg.h
 
 /**
  * \brief CPU aliveness output string
@@ -104,12 +96,8 @@
  *       None.
  *
  */
-<<<<<<< HEAD:config/default_hs_internal_cfg.h
-#define HS_CPU_ALIVE_STRING "HS ALIVE"
-=======
 #define HS_CPU_ALIVE_STRING         HS_INTERNAL_CFGVAL(CPU_ALIVE_STRING)
 #define DEFAULT_HS_CPU_ALIVE_STRING "."
->>>>>>> update-draco:fsw/inc/hs_internal_cfg.h
 
 /**
  * \brief CPU aliveness output period
@@ -219,12 +207,8 @@
  *       This should be greater than or equal to the Startup Sync timeout for
  *       any application in the Application Monitor Table.
  */
-<<<<<<< HEAD:config/default_hs_internal_cfg.h
-#define HS_STARTUP_SYNC_TIMEOUT 6500
-=======
 #define HS_STARTUP_SYNC_TIMEOUT         HS_INTERNAL_CFGVAL(STARTUP_SYNC_TIMEOUT)
 #define DEFAULT_HS_STARTUP_SYNC_TIMEOUT 65000
->>>>>>> update-draco:fsw/inc/hs_internal_cfg.h
 
 /**
  * \brief Default State of the Application Monitor
@@ -249,12 +233,8 @@
  *  \par Limits:
  *       Must be HS_State_ENABLED or HS_State_DISABLED
  */
-<<<<<<< HEAD:config/default_hs_internal_cfg.h
-#define HS_EVENTMON_DEFAULT_STATE HS_STATE_DISABLED
-=======
 #define HS_EVENTMON_DEFAULT_STATE         HS_INTERNAL_CFGVAL(EVENTMON_DEFAULT_STATE)
 #define DEFAULT_HS_EVENTMON_DEFAULT_STATE HS_State_DISABLED
->>>>>>> update-draco:fsw/inc/hs_internal_cfg.h
 
 /**
  * \brief Default State of the Aliveness Indicator
@@ -266,12 +246,8 @@
  *  \par Limits:
  *       Must be HS_State_ENABLED or HS_State_DISABLED
  */
-<<<<<<< HEAD:config/default_hs_internal_cfg.h
-#define HS_ALIVENESS_DEFAULT_STATE HS_STATE_DISABLED
-=======
 #define HS_ALIVENESS_DEFAULT_STATE         HS_INTERNAL_CFGVAL(ALIVENESS_DEFAULT_STATE)
 #define DEFAULT_HS_ALIVENESS_DEFAULT_STATE HS_State_ENABLED
->>>>>>> update-draco:fsw/inc/hs_internal_cfg.h
 
 /**
  * \brief Default State of the CPU Hogging Indicator
@@ -283,12 +259,8 @@
  *  \par Limits:
  *       Must be HS_State_ENABLED or HS_State_DISABLED
  */
-<<<<<<< HEAD:config/default_hs_internal_cfg.h
-#define HS_CPUHOG_DEFAULT_STATE HS_STATE_DISABLED
-=======
 #define HS_CPUHOG_DEFAULT_STATE         HS_INTERNAL_CFGVAL(CPUHOG_DEFAULT_STATE)
 #define DEFAULT_HS_CPUHOG_DEFAULT_STATE HS_State_ENABLED
->>>>>>> update-draco:fsw/inc/hs_internal_cfg.h
 
 /**
  * \brief Application Monitor Table (AMT) filename
@@ -357,12 +329,8 @@
  *  \par Limits:
  *       Must be a name of a module that is implemented by the PSP
  */
-<<<<<<< HEAD:config/default_hs_internal_cfg.h
-#define HS_SYSTEM_MONITOR_DEVICE "freertos_sysmon"
-=======
 #define HS_SYSTEM_MONITOR_DEVICE         HS_INTERNAL_CFGVAL(SYSTEM_MONITOR_DEVICE)
 #define DEFAULT_HS_SYSTEM_MONITOR_DEVICE "linux_sysmon"
->>>>>>> update-draco:fsw/inc/hs_internal_cfg.h
 
 /**
  * \brief CPU Utilization subsystem name

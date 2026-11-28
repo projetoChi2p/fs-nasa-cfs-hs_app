@@ -41,24 +41,6 @@ CFE_TBL_FileDef_t CFE_TBL_FileDef = { "HS_EventMon_Tbl",
 HS_EMTEntry_t HS_EventMon_Tbl[HS_MAX_MONITORED_EVENTS] = {
     /*          AppName                    NullTerm EventID        ActionType */
 
-<<<<<<< HEAD
-    /*   0 */ {"CFE_ES", 0, 10, HS_EMT_ACT_NOACT},
-    /*   1 */ {"CFE_EVS", 0, 10, HS_EMT_ACT_NOACT},
-    /*   2 */ {"CFE_TIME", 0, 10, HS_EMT_ACT_NOACT},
-    /*   3 */ {"CFE_TBL", 0, 10, HS_EMT_ACT_NOACT},
-    /*   4 */ {"CFE_SB", 0, 10, HS_EMT_ACT_NOACT},
-    /*   5 */ {"TO_CON_APP", 0, 10, HS_EMT_ACT_NOACT},
-    /*   6 */ {"MXM_APP", 0, 10, HS_EMT_ACT_NOACT},
-    /*   7 */ {"HUFF_APP", 0, 10, HS_EMT_ACT_NOACT},
-    /*   8 */ {"SCH_LAB_APP", 0, 10, HS_EMT_ACT_NOACT},
-    /*   9 */ {"", 0, 10, HS_EMT_ACT_NOACT},
-    /*  10 */ {"", 0, 10, HS_EMT_ACT_NOACT},
-    /*  11 */ {"", 0, 10, HS_EMT_ACT_NOACT},
-    /*  12 */ {"", 0, 10, HS_EMT_ACT_NOACT},
-    /*  13 */ {"", 0, 10, HS_EMT_ACT_NOACT},
-    /*  14 */ {"", 0, 10, HS_EMT_ACT_NOACT},
-    /*  15 */ {"", 0, 10, HS_EMT_ACT_NOACT},
-=======
     /*   0 */ { "CFE_ES",   0, 10, HS_EMTActType_NOACT },
     /*   1 */
     { "CFE_EVS",  0, 10, HS_EMTActType_NOACT },
@@ -90,5 +72,4 @@ HS_EMTEntry_t HS_EventMon_Tbl[HS_MAX_MONITORED_EVENTS] = {
     { "",         0, 10, HS_EMTActType_NOACT },
     /*  15 */
     { "",         0, 10, HS_EMTActType_NOACT },
->>>>>>> update-draco
 };
