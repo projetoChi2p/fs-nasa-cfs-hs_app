@@ -1,8 +1,7 @@
 /************************************************************************
- * NASA Docket No. GSC-18,920-1, and identified as “Core Flight
- * System (cFS) Health & Safety (HS) Application version 2.4.1”
+ * NASA Docket No. GSC-19,200-1, and identified as "cFS Draco"
  *
- * Copyright (c) 2021 United States Government as represented by the
+ * Copyright (c) 2023 United States Government as represented by the
  * Administrator of the National Aeronautics and Space Administration.
  * All Rights Reserved.
  *
@@ -25,28 +24,6 @@
 
 #include "hs_cmds.h"
 #include "utgenstub.h"
-
-/*
- * ----------------------------------------------------
- * Generated stub function for HS_AcquirePointers()
- * ----------------------------------------------------
- */
-void HS_AcquirePointers(void)
-{
-
-    UT_GenStub_Execute(HS_AcquirePointers, Basic, NULL);
-}
-
-/*
- * ----------------------------------------------------
- * Generated stub function for HS_AppMonStatusRefresh()
- * ----------------------------------------------------
- */
-void HS_AppMonStatusRefresh(void)
-{
-
-    UT_GenStub_Execute(HS_AppMonStatusRefresh, Basic, NULL);
-}
 
 /*
  * ----------------------------------------------------
@@ -178,17 +155,6 @@ CFE_Status_t HS_EnableEventMonCmd(const HS_EnableEventMonCmd_t *BufPtr)
 
 /*
  * ----------------------------------------------------
- * Generated stub function for HS_MsgActsStatusRefresh()
- * ----------------------------------------------------
- */
-void HS_MsgActsStatusRefresh(void)
-{
-
-    UT_GenStub_Execute(HS_MsgActsStatusRefresh, Basic, NULL);
-}
-
-/*
- * ----------------------------------------------------
  * Generated stub function for HS_NoopCmd()
  * ----------------------------------------------------
  */
@@ -217,17 +183,6 @@ CFE_Status_t HS_ResetCmd(const HS_ResetCmd_t *BufPtr)
     UT_GenStub_Execute(HS_ResetCmd, Basic, NULL);
 
     return UT_GenStub_GetReturnValue(HS_ResetCmd, CFE_Status_t);
-}
-
-/*
- * ----------------------------------------------------
- * Generated stub function for HS_ResetCounters()
- * ----------------------------------------------------
- */
-void HS_ResetCounters(void)
-{
-
-    UT_GenStub_Execute(HS_ResetCounters, Basic, NULL);
 }
 
 /*

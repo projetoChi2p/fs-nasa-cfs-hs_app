@@ -1,8 +1,7 @@
 /************************************************************************
- * NASA Docket No. GSC-18,920-1, and identified as “Core Flight
- * System (cFS) Health & Safety (HS) Application version 2.4.1”
+ * NASA Docket No. GSC-19,200-1, and identified as "cFS Draco"
  *
- * Copyright (c) 2021 United States Government as represented by the
+ * Copyright (c) 2023 United States Government as represented by the
  * Administrator of the National Aeronautics and Space Administration.
  * All Rights Reserved.
  *
@@ -36,9 +35,7 @@
 #include "hs_msgdefs.h"
 #include "hs_version.h"
 #include "hs_eventids.h"
-#include "hs_utils.h"
 #include "hs_cmds.h"
-#include "hs_monitors.h"
 #include "hs_msg.h"
 #include "utstubs.h"
 #include <time.h>
@@ -95,5 +92,7 @@ extern UT_CmdBuf_t UT_CmdBuf;
 
 void HS_Test_Setup(void);
 void HS_Test_TearDown(void);
+
+void UT_Handler_HS_MsgAct_TriggerAction(void *UserObj, UT_EntryKey_t FuncKey, const UT_StubContext_t *Context);
 
 #endif

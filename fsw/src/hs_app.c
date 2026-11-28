@@ -1,8 +1,7 @@
 /************************************************************************
- * NASA Docket No. GSC-18,920-1, and identified as “Core Flight
- * System (cFS) Health & Safety (HS) Application version 2.4.1”
+ * NASA Docket No. GSC-19,200-1, and identified as "cFS Draco"
  *
- * Copyright (c) 2021 United States Government as represented by the
+ * Copyright (c) 2023 United States Government as represented by the
  * Administrator of the National Aeronautics and Space Administration.
  * All Rights Reserved.
  *
@@ -31,12 +30,36 @@
 #include "hs_eventids.h"
 #include "hs_msgids.h"
 #include "hs_perfids.h"
-#include "hs_monitors.h"
+#include "hs_app_monitor.h"
+#include "hs_event_monitor.h"
+#include "hs_exec_monitor.h"
+#include "hs_msg_action.h"
 #include "hs_sysmon.h"
 #include "hs_version.h"
 #include "hs_cmds.h"
 #include "hs_dispatch.h"
 #include "hs_verify.h"
+
+/*
+** Table source selection.
+** Can be selected to load from the filesystem or use the static linked version.
+** See HS_APP_USE_STATIC_TABLE flag on toolchain file.
+*/
+#ifdef HS_APP_USE_STATIC_TABLE
+extern HS_AMTEntry_t       HS_AppMon_Tbl[HS_MAX_MONITORED_APPS];
+extern HS_EMTEntry_t       HS_EventMon_Tbl[HS_MAX_MONITORED_EVENTS];
+extern HS_MATEntry_t       HS_MsgActs_Tbl[HS_MAX_MSG_ACT_TYPES];
+extern HS_XCTEntry_t       HS_ExeCount_Tbl[HS_MAX_EXEC_CNT_SLOTS];
+#define HS_TBL_LOAD(handle, filename, symbol) CFE_TBL_Load(handle, CFE_TBL_SRC_ADDRESS, (const void *)(symbol))
+#else
+#define HS_TBL_LOAD(handle, filename, symbol) CFE_TBL_Load(handle, CFE_TBL_SRC_FILE, (const void *)(filename))
+#endif
+
+typedef struct
+{
+    HS_State_Enum_t *LocalRef;
+    uint8            Flag;
+} HS_StatusFlag_Conv_t;
 
 /************************************************************************
 ** Macro Definitions
@@ -86,14 +109,18 @@ void HS_AppMain(void)
         /*
         ** Subscribe to Event Messages
         */
-        if (HS_AppData.CurrentEventMonState == HS_STATE_ENABLED)
+        if (HS_AppData.CurrentEventMonState == HS_State_ENABLED)
         {
-            Status = CFE_SB_SubscribeEx(CFE_SB_ValueToMsgId(CFE_EVS_LONG_EVENT_MSG_MID), HS_AppData.EventPipe,
-                                        CFE_SB_DEFAULT_QOS, HS_EVENT_PIPE_DEPTH);
+            Status = CFE_SB_SubscribeEx(CFE_SB_ValueToMsgId(CFE_EVS_LONG_EVENT_MSG_MID),
+                                        HS_AppData.EventPipe,
+                                        CFE_SB_DEFAULT_QOS,
+                                        HS_EVENT_PIPE_DEPTH);
             if (Status != CFE_SUCCESS)
             {
-                CFE_EVS_SendEvent(HS_SUB_LONG_EVS_ERR_EID, CFE_EVS_EventType_ERROR,
-                                  "Error Subscribing to long-format Events,RC=0x%08X", (unsigned int)Status);
+                CFE_EVS_SendEvent(HS_SUB_LONG_EVS_ERR_EID,
+                                  CFE_EVS_EventType_ERROR,
+                                  "Error Subscribing to long-format Events,RC=0x%08X",
+                                  (unsigned int)Status);
 
                 /* Set run status to terminate main loop */
                 RunStatus = CFE_ES_RunStatus_APP_ERROR;
@@ -101,12 +128,16 @@ void HS_AppMain(void)
 
             if (Status == CFE_SUCCESS)
             {
-                Status = CFE_SB_SubscribeEx(CFE_SB_ValueToMsgId(CFE_EVS_SHORT_EVENT_MSG_MID), HS_AppData.EventPipe,
-                                            CFE_SB_DEFAULT_QOS, HS_EVENT_PIPE_DEPTH);
+                Status = CFE_SB_SubscribeEx(CFE_SB_ValueToMsgId(CFE_EVS_SHORT_EVENT_MSG_MID),
+                                            HS_AppData.EventPipe,
+                                            CFE_SB_DEFAULT_QOS,
+                                            HS_EVENT_PIPE_DEPTH);
                 if (Status != CFE_SUCCESS)
                 {
-                    CFE_EVS_SendEvent(HS_SUB_SHORT_EVS_ERR_EID, CFE_EVS_EventType_ERROR,
-                                      "Error Subscribing to short-format Events,RC=0x%08X", (unsigned int)Status);
+                    CFE_EVS_SendEvent(HS_SUB_SHORT_EVS_ERR_EID,
+                                      CFE_EVS_EventType_ERROR,
+                                      "Error Subscribing to short-format Events,RC=0x%08X",
+                                      (unsigned int)Status);
 
                     /* Set run status to terminate main loop */
                     RunStatus = CFE_ES_RunStatus_APP_ERROR;
@@ -172,7 +203,9 @@ void HS_AppMain(void)
         /*
         ** Send an event describing the reason for the termination
         */
-        CFE_EVS_SendEvent(HS_APP_EXIT_EID, CFE_EVS_EventType_CRITICAL, "Application Terminating, err = 0x%08X",
+        CFE_EVS_SendEvent(HS_APP_EXIT_EID,
+                          CFE_EVS_EventType_CRITICAL,
+                          "Application Terminating, err = 0x%08X",
                           (unsigned int)Status);
 
         /*
@@ -207,19 +240,18 @@ CFE_Status_t HS_AppInit(void)
     ** Initialize operating data to default states...
     */
     memset(&HS_AppData, 0, sizeof(HS_AppData));
-    HS_AppData.ServiceWatchdogFlag = HS_STATE_ENABLED;
-    HS_AppData.RunStatus           = CFE_ES_RunStatus_APP_RUN;
+    HS_AppData.ServiceWatchdogFlag = HS_State_ENABLED;
 
     HS_AppData.CurrentAppMonState    = HS_APPMON_DEFAULT_STATE;
     HS_AppData.CurrentEventMonState  = HS_EVENTMON_DEFAULT_STATE;
     HS_AppData.CurrentAlivenessState = HS_ALIVENESS_DEFAULT_STATE;
     HS_AppData.CurrentCPUHogState    = HS_CPUHOG_DEFAULT_STATE;
 
-    HS_AppData.ExeCountState  = HS_STATE_ENABLED;
-    HS_AppData.MsgActsState   = HS_STATE_ENABLED;
-    HS_AppData.AppMonLoaded   = HS_STATE_ENABLED;
-    HS_AppData.EventMonLoaded = HS_STATE_ENABLED;
-    HS_AppData.CDSState       = HS_STATE_ENABLED;
+    HS_AppData.ExecMonLoaded  = HS_State_ENABLED;
+    HS_AppData.MsgActsLoaded  = HS_State_ENABLED;
+    HS_AppData.AppMonLoaded   = HS_State_ENABLED;
+    HS_AppData.EventMonLoaded = HS_State_ENABLED;
+    HS_AppData.CDSState       = HS_State_ENABLED;
 
     HS_AppData.MaxCPUHoggingTime = HS_UTIL_HOGGING_TIMEOUT;
 
@@ -248,13 +280,14 @@ CFE_Status_t HS_AppInit(void)
 
         if (Status == CFE_SUCCESS)
         {
-            if ((HS_AppData.CDSData.ResetsPerformed != (uint16)~HS_AppData.CDSData.ResetsPerformedNot) ||
-                (HS_AppData.CDSData.MaxResets != (uint16)~HS_AppData.CDSData.MaxResetsNot))
+            if ((HS_AppData.CDSData.ResetsPerformed != (uint16)~HS_AppData.CDSData.ResetsPerformedNot)
+                || (HS_AppData.CDSData.MaxResets != (uint16)~HS_AppData.CDSData.MaxResetsNot))
             {
                 /*
                 ** Report error restoring data
                 */
-                CFE_EVS_SendEvent(HS_CDS_CORRUPT_ERR_EID, CFE_EVS_EventType_ERROR,
+                CFE_EVS_SendEvent(HS_CDS_CORRUPT_ERR_EID,
+                                  CFE_EVS_EventType_ERROR,
                                   "Data in CDS was corrupt, initializing resets data");
                 /*
                 ** If data was corrupt, initialize data
@@ -267,7 +300,8 @@ CFE_Status_t HS_AppInit(void)
             /*
             ** Report error restoring data
             */
-            CFE_EVS_SendEvent(HS_CDS_RESTORE_ERR_EID, CFE_EVS_EventType_ERROR,
+            CFE_EVS_SendEvent(HS_CDS_RESTORE_ERR_EID,
+                              CFE_EVS_EventType_ERROR,
                               "Failed to restore data from CDS (Err=0x%08x), initializing resets data",
                               (unsigned int)Status);
             /*
@@ -290,7 +324,7 @@ CFE_Status_t HS_AppInit(void)
         /*
         ** Disable saving to CDS
         */
-        HS_AppData.CDSState = HS_STATE_DISABLED;
+        HS_AppData.CDSState = HS_State_DISABLED;
 
         /*
         ** Initialize values anyway (they will not be saved)
@@ -322,16 +356,23 @@ CFE_Status_t HS_AppInit(void)
     Status = HS_SysMonInit();
     if (Status != CFE_SUCCESS)
     {
-        CFE_EVS_SendEvent(HS_SYSMON_INIT_ERR_EID, CFE_EVS_EventType_ERROR,
-                          "Error in system monitor initialization, RC=0x%08X", (unsigned int)Status);
+        CFE_EVS_SendEvent(HS_SYSMON_INIT_ERR_EID,
+                          CFE_EVS_EventType_ERROR,
+                          "Error in system monitor initialization, RC=0x%08X",
+                          (unsigned int)Status);
         return Status;
     }
 
     /*
     ** Application initialization event
     */
-    CFE_EVS_SendEvent(HS_INIT_INF_EID, CFE_EVS_EventType_INFORMATION, "HS Initialized.  Version %d.%d.%d.%d",
-                      HS_MAJOR_VERSION, HS_MINOR_VERSION, HS_REVISION, HS_MISSION_REV);
+    CFE_EVS_SendEvent(HS_INIT_INF_EID,
+                      CFE_EVS_EventType_INFORMATION,
+                      "HS Initialized.  Version %d.%d.%d.%d",
+                      HS_MAJOR_VERSION,
+                      HS_MINOR_VERSION,
+                      HS_REVISION,
+                      HS_MISSION_REV);
 
     return Status;
 }
@@ -345,15 +386,13 @@ CFE_Status_t HS_SbInit(void)
 {
     CFE_Status_t Status;
 
-    /* Initialize housekeeping packet  */
-    CFE_MSG_Init(CFE_MSG_PTR(HS_AppData.HkPacket.TelemetryHeader), CFE_SB_ValueToMsgId(HS_HK_TLM_MID),
-                 sizeof(HS_HkPacket_t));
-
     /* Create Command Pipe */
     Status = CFE_SB_CreatePipe(&HS_AppData.CmdPipe, HS_CMD_PIPE_DEPTH, HS_CMD_PIPE_NAME);
     if (Status != CFE_SUCCESS)
     {
-        CFE_EVS_SendEvent(HS_CR_PIPE_ERR_EID, CFE_EVS_EventType_ERROR, "Error Creating SB Command Pipe,RC=0x%08X",
+        CFE_EVS_SendEvent(HS_CR_PIPE_ERR_EID,
+                          CFE_EVS_EventType_ERROR,
+                          "Error Creating SB Command Pipe,RC=0x%08X",
                           (unsigned int)Status);
         return Status;
     }
@@ -362,7 +401,9 @@ CFE_Status_t HS_SbInit(void)
     Status = CFE_SB_CreatePipe(&HS_AppData.EventPipe, HS_EVENT_PIPE_DEPTH, HS_EVENT_PIPE_NAME);
     if (Status != CFE_SUCCESS)
     {
-        CFE_EVS_SendEvent(HS_CR_EVENT_PIPE_ERR_EID, CFE_EVS_EventType_ERROR, "Error Creating SB Event Pipe,RC=0x%08X",
+        CFE_EVS_SendEvent(HS_CR_EVENT_PIPE_ERR_EID,
+                          CFE_EVS_EventType_ERROR,
+                          "Error Creating SB Event Pipe,RC=0x%08X",
                           (unsigned int)Status);
         return Status;
     }
@@ -371,7 +412,9 @@ CFE_Status_t HS_SbInit(void)
     Status = CFE_SB_CreatePipe(&HS_AppData.WakeupPipe, HS_WAKEUP_PIPE_DEPTH, HS_WAKEUP_PIPE_NAME);
     if (Status != CFE_SUCCESS)
     {
-        CFE_EVS_SendEvent(HS_CR_WAKEUP_PIPE_ERR_EID, CFE_EVS_EventType_ERROR, "Error Creating SB Wakeup Pipe,RC=0x%08X",
+        CFE_EVS_SendEvent(HS_CR_WAKEUP_PIPE_ERR_EID,
+                          CFE_EVS_EventType_ERROR,
+                          "Error Creating SB Wakeup Pipe,RC=0x%08X",
                           (unsigned int)Status);
         return Status;
     }
@@ -380,7 +423,9 @@ CFE_Status_t HS_SbInit(void)
     Status = CFE_SB_Subscribe(CFE_SB_ValueToMsgId(HS_SEND_HK_MID), HS_AppData.CmdPipe);
     if (Status != CFE_SUCCESS)
     {
-        CFE_EVS_SendEvent(HS_SUB_REQ_ERR_EID, CFE_EVS_EventType_ERROR, "Error Subscribing to HK Request,RC=0x%08X",
+        CFE_EVS_SendEvent(HS_SUB_REQ_ERR_EID,
+                          CFE_EVS_EventType_ERROR,
+                          "Error Subscribing to HK Request,RC=0x%08X",
                           (unsigned int)Status);
         return Status;
     }
@@ -389,7 +434,9 @@ CFE_Status_t HS_SbInit(void)
     Status = CFE_SB_Subscribe(CFE_SB_ValueToMsgId(HS_CMD_MID), HS_AppData.CmdPipe);
     if (Status != CFE_SUCCESS)
     {
-        CFE_EVS_SendEvent(HS_SUB_CMD_ERR_EID, CFE_EVS_EventType_ERROR, "Error Subscribing to Gnd Cmds,RC=0x%08X",
+        CFE_EVS_SendEvent(HS_SUB_CMD_ERR_EID,
+                          CFE_EVS_EventType_ERROR,
+                          "Error Subscribing to Gnd Cmds,RC=0x%08X",
                           (unsigned int)Status);
         return Status;
     }
@@ -398,7 +445,9 @@ CFE_Status_t HS_SbInit(void)
     Status = CFE_SB_Subscribe(CFE_SB_ValueToMsgId(HS_WAKEUP_MID), HS_AppData.WakeupPipe);
     if (Status != CFE_SUCCESS)
     {
-        CFE_EVS_SendEvent(HS_SUB_WAKEUP_ERR_EID, CFE_EVS_EventType_ERROR, "Error Subscribing to Wakeup,RC=0x%08X",
+        CFE_EVS_SendEvent(HS_SUB_WAKEUP_ERR_EID,
+                          CFE_EVS_EventType_ERROR,
+                          "Error Subscribing to Wakeup,RC=0x%08X",
                           (unsigned int)Status);
         return Status;
     }
@@ -417,109 +466,136 @@ CFE_Status_t HS_SbInit(void)
 /* * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * */
 CFE_Status_t HS_TblInit(void)
 {
-    uint32       TableSize  = 0;
-    uint32       TableIndex = 0;
+    size_t       TableSize = 0;
     CFE_Status_t Status;
 
     /* Register The HS Applications Monitor Table */
     TableSize = HS_MAX_MONITORED_APPS * sizeof(HS_AMTEntry_t);
-    Status    = CFE_TBL_Register(&HS_AppData.AMTableHandle, HS_AMT_TABLENAME, TableSize, CFE_TBL_OPT_DEFAULT,
-                              HS_ValidateAMTable);
+    Status    = CFE_TBL_Register(&HS_AppData.AMTableHandle,
+                              HS_AMT_TABLENAME,
+                              TableSize,
+                              CFE_TBL_OPT_DEFAULT,
+                              HS_AppMon_ValidateTable);
 
     if (Status != CFE_SUCCESS)
     {
-        CFE_EVS_SendEvent(HS_AMT_REG_ERR_EID, CFE_EVS_EventType_ERROR, "Error Registering AppMon Table,RC=0x%08X",
+        CFE_EVS_SendEvent(HS_AMT_REG_ERR_EID,
+                          CFE_EVS_EventType_ERROR,
+                          "Error Registering AppMon Table,RC=0x%08X",
                           (unsigned int)Status);
         return Status;
     }
 
     /* Register The HS Events Monitor Table */
     TableSize = HS_MAX_MONITORED_EVENTS * sizeof(HS_EMTEntry_t);
-    Status    = CFE_TBL_Register(&HS_AppData.EMTableHandle, HS_EMT_TABLENAME, TableSize, CFE_TBL_OPT_DEFAULT,
-                              HS_ValidateEMTable);
+    Status    = CFE_TBL_Register(&HS_AppData.EMTableHandle,
+                              HS_EMT_TABLENAME,
+                              TableSize,
+                              CFE_TBL_OPT_DEFAULT,
+                              HS_EventMon_ValidateTable);
 
     if (Status != CFE_SUCCESS)
     {
-        CFE_EVS_SendEvent(HS_EMT_REG_ERR_EID, CFE_EVS_EventType_ERROR, "Error Registering EventMon Table,RC=0x%08X",
+        CFE_EVS_SendEvent(HS_EMT_REG_ERR_EID,
+                          CFE_EVS_EventType_ERROR,
+                          "Error Registering EventMon Table,RC=0x%08X",
                           (unsigned int)Status);
         return Status;
     }
 
     /* Register The HS Message Actions Table */
     TableSize = HS_MAX_MSG_ACT_TYPES * sizeof(HS_MATEntry_t);
-    Status    = CFE_TBL_Register(&HS_AppData.MATableHandle, HS_MAT_TABLENAME, TableSize, CFE_TBL_OPT_DEFAULT,
-                              HS_ValidateMATable);
+    Status    = CFE_TBL_Register(&HS_AppData.MATableHandle,
+                              HS_MAT_TABLENAME,
+                              TableSize,
+                              CFE_TBL_OPT_DEFAULT,
+                              HS_MsgAct_ValidateTable);
 
     if (Status != CFE_SUCCESS)
     {
-        CFE_EVS_SendEvent(HS_MAT_REG_ERR_EID, CFE_EVS_EventType_ERROR, "Error Registering MsgActs Table,RC=0x%08X",
+        CFE_EVS_SendEvent(HS_MAT_REG_ERR_EID,
+                          CFE_EVS_EventType_ERROR,
+                          "Error Registering MsgActs Table,RC=0x%08X",
                           (unsigned int)Status);
         return Status;
     }
 
     /* Register The HS Execution Counters Table */
     TableSize = HS_MAX_EXEC_CNT_SLOTS * sizeof(HS_XCTEntry_t);
-    Status    = CFE_TBL_Register(&HS_AppData.XCTableHandle, HS_XCT_TABLENAME, TableSize, CFE_TBL_OPT_DEFAULT,
-                              HS_ValidateXCTable);
+    Status    = CFE_TBL_Register(&HS_AppData.XCTableHandle,
+                              HS_XCT_TABLENAME,
+                              TableSize,
+                              CFE_TBL_OPT_DEFAULT,
+                              HS_ExecMon_ValidateTable);
 
     if (Status != CFE_SUCCESS)
     {
-        CFE_EVS_SendEvent(HS_XCT_REG_ERR_EID, CFE_EVS_EventType_ERROR, "Error Registering ExeCount Table,RC=0x%08X",
+        CFE_EVS_SendEvent(HS_XCT_REG_ERR_EID,
+                          CFE_EVS_EventType_ERROR,
+                          "Error Registering ExeCount Table,RC=0x%08X",
                           (unsigned int)Status);
         return Status;
     }
 
     /* Load the HS Execution Counters Table */
-    Status = CFE_TBL_Load(HS_AppData.XCTableHandle, CFE_TBL_SRC_FILE, (const void *)HS_XCT_FILENAME);
+    Status = HS_TBL_LOAD(HS_AppData.XCTableHandle, HS_XCT_FILENAME, HS_ExeCount_Tbl);
     if (Status != CFE_SUCCESS)
     {
-        CFE_EVS_SendEvent(HS_XCT_LD_ERR_EID, CFE_EVS_EventType_ERROR, "Error Loading ExeCount Table,RC=0x%08X",
+        CFE_EVS_SendEvent(HS_XCT_LD_ERR_EID,
+                          CFE_EVS_EventType_ERROR,
+                          "Error Loading ExeCount Table,RC=0x%08X",
                           (unsigned int)Status);
-        HS_AppData.ExeCountState = HS_STATE_DISABLED;
-        for (TableIndex = 0; TableIndex < HS_MAX_EXEC_CNT_SLOTS; TableIndex++)
-        {
-            /* HS 8005.1 Report 0xFFFFFFFF for all entries */
-            HS_AppData.HkPacket.Payload.ExeCounts[TableIndex] = HS_INVALID_EXECOUNT;
-        }
+        HS_AppData.ExecMonLoaded = HS_State_DISABLED;
     }
 
     /* Load the HS Applications Monitor Table */
-    Status = CFE_TBL_Load(HS_AppData.AMTableHandle, CFE_TBL_SRC_FILE, (const void *)HS_AMT_FILENAME);
+    Status = HS_TBL_LOAD(HS_AppData.AMTableHandle, HS_AMT_FILENAME, HS_AppMon_Tbl);
     if (Status != CFE_SUCCESS)
     {
-        CFE_EVS_SendEvent(HS_AMT_LD_ERR_EID, CFE_EVS_EventType_ERROR, "Error Loading AppMon Table,RC=0x%08X",
+        CFE_EVS_SendEvent(HS_AMT_LD_ERR_EID,
+                          CFE_EVS_EventType_ERROR,
+                          "Error Loading AppMon Table,RC=0x%08X",
                           (unsigned int)Status);
-        HS_AppData.CurrentAppMonState = HS_STATE_DISABLED;
-        CFE_EVS_SendEvent(HS_DISABLE_APPMON_ERR_EID, CFE_EVS_EventType_ERROR,
+        HS_AppData.CurrentAppMonState = HS_State_DISABLED;
+        CFE_EVS_SendEvent(HS_DISABLE_APPMON_ERR_EID,
+                          CFE_EVS_EventType_ERROR,
                           "Application Monitoring Disabled due to Table Load Failure");
-        HS_AppData.AppMonLoaded = HS_STATE_DISABLED;
+        HS_AppData.AppMonLoaded = HS_State_DISABLED;
     }
 
     /* Load the HS Events Monitor Table */
-    Status = CFE_TBL_Load(HS_AppData.EMTableHandle, CFE_TBL_SRC_FILE, (const void *)HS_EMT_FILENAME);
+    Status = HS_TBL_LOAD(HS_AppData.EMTableHandle, HS_EMT_FILENAME, HS_EventMon_Tbl);
     if (Status != CFE_SUCCESS)
     {
-        CFE_EVS_SendEvent(HS_EMT_LD_ERR_EID, CFE_EVS_EventType_ERROR, "Error Loading EventMon Table,RC=0x%08X",
+        CFE_EVS_SendEvent(HS_EMT_LD_ERR_EID,
+                          CFE_EVS_EventType_ERROR,
+                          "Error Loading EventMon Table,RC=0x%08X",
                           (unsigned int)Status);
-        HS_AppData.CurrentEventMonState = HS_STATE_DISABLED;
-        CFE_EVS_SendEvent(HS_DISABLE_EVENTMON_ERR_EID, CFE_EVS_EventType_ERROR,
+        HS_AppData.CurrentEventMonState = HS_State_DISABLED;
+        CFE_EVS_SendEvent(HS_DISABLE_EVENTMON_ERR_EID,
+                          CFE_EVS_EventType_ERROR,
                           "Event Monitoring Disabled due to Table Load Failure");
-        HS_AppData.EventMonLoaded = HS_STATE_DISABLED;
+        HS_AppData.EventMonLoaded = HS_State_DISABLED;
     }
 
     /* Load the HS Message Actions Table */
-    Status = CFE_TBL_Load(HS_AppData.MATableHandle, CFE_TBL_SRC_FILE, (const void *)HS_MAT_FILENAME);
+    Status = HS_TBL_LOAD(HS_AppData.MATableHandle, HS_MAT_FILENAME, HS_MsgActs_Tbl);
     if (Status != CFE_SUCCESS)
     {
-        CFE_EVS_SendEvent(HS_MAT_LD_ERR_EID, CFE_EVS_EventType_ERROR, "Error Loading MsgActs Table,RC=0x%08X",
+        CFE_EVS_SendEvent(HS_MAT_LD_ERR_EID,
+                          CFE_EVS_EventType_ERROR,
+                          "Error Loading MsgActs Table,RC=0x%08X",
                           (unsigned int)Status);
-        HS_AppData.MsgActsState = HS_STATE_DISABLED;
+        HS_AppData.MsgActsLoaded = HS_State_DISABLED;
     }
 
     /*
     ** Get pointers to table data
     */
-    HS_AcquirePointers();
+    HS_AppMon_AcquirePointers();
+    HS_EventMon_AcquirePointers();
+    HS_MsgAct_AcquirePointers();
+    HS_ExecMon_AcquirePointers();
 
     return CFE_SUCCESS;
 }
@@ -532,28 +608,24 @@ CFE_Status_t HS_TblInit(void)
 CFE_Status_t HS_ProcessMain(void)
 {
     CFE_Status_t Status      = CFE_SUCCESS;
-    const char * AliveString = HS_CPU_ALIVE_STRING;
-    uint32       i           = 0;
+    const char  *AliveString = HS_CPU_ALIVE_STRING;
 
     /*
     ** Get Tables
     */
-    HS_AcquirePointers();
+    HS_AppMon_AcquirePointers();
+    HS_EventMon_AcquirePointers();
+    HS_MsgAct_AcquirePointers();
+    HS_ExecMon_AcquirePointers();
 
     /*
     ** Decrement Cooldowns for Message Actions
     */
-    for (i = 0; i < HS_MAX_MSG_ACT_TYPES; i++)
-    {
-        if (HS_AppData.MsgActCooldown[i] != 0)
-        {
-            HS_AppData.MsgActCooldown[i]--;
-        }
-    }
+    HS_MsgAct_Cooldown();
 
     if (HS_AppData.UtilizationCycleCounter == 0)
     {
-        HS_MonitorUtilization();
+        HS_ExecMon_CheckUtilization();
         HS_AppData.UtilizationCycleCounter = HS_CPU_UTILIZATION_CYCLES_PER_INTERVAL;
     }
     --HS_AppData.UtilizationCycleCounter;
@@ -561,15 +633,15 @@ CFE_Status_t HS_ProcessMain(void)
     /*
     ** Monitor Applications
     */
-    if (HS_AppData.CurrentAppMonState == HS_STATE_ENABLED)
+    if (HS_AppData.CurrentAppMonState == HS_State_ENABLED)
     {
-        HS_MonitorApplications();
+        HS_AppMon_CheckAllApps();
     }
 
     /*
     ** Output Aliveness
     */
-    if (HS_AppData.CurrentAlivenessState == HS_STATE_ENABLED)
+    if (HS_AppData.CurrentAlivenessState == HS_State_ENABLED)
     {
         HS_AppData.AlivenessCounter++;
 
@@ -588,7 +660,7 @@ CFE_Status_t HS_ProcessMain(void)
     /*
     ** Service the Watchdog
     */
-    if (HS_AppData.ServiceWatchdogFlag == HS_STATE_ENABLED)
+    if (HS_AppData.ServiceWatchdogFlag == HS_State_ENABLED)
     {
         CFE_PSP_WatchdogService();
     }
@@ -609,7 +681,7 @@ CFE_Status_t HS_ProcessCommands(void)
     /*
     ** Event Message Pipe (done first so EventMon does not get enabled without table checking)
     */
-    if (HS_AppData.CurrentEventMonState == HS_STATE_ENABLED)
+    if (HS_AppData.CurrentEventMonState == HS_State_ENABLED)
     {
         while (Status == CFE_SUCCESS)
         {
@@ -621,7 +693,7 @@ CFE_Status_t HS_ProcessCommands(void)
                 ** Pass Events to Event Monitor
                 */
                 HS_AppData.EventsMonitoredCount++;
-                HS_MonitorEvent((CFE_EVS_LongEventTlm_t *)BufPtr);
+                HS_EventMon_Check((CFE_EVS_LongEventTlm_t *)BufPtr);
             }
         }
     }
@@ -661,4 +733,65 @@ CFE_Status_t HS_ProcessCommands(void)
     }
 
     return Status;
+}
+
+/*----------------------------------------------------------------
+ *
+ * Application-scope internal function
+ * See description in header file for argument/return detail
+ *
+ *-----------------------------------------------------------------*/
+void HS_ComputeStatusFlags(uint8 *StatusFlagsOut)
+{
+    uint32                      TableIndex;
+    uint8                       StatusFlags;
+    const HS_StatusFlag_Conv_t *StatusEntry;
+
+    static const HS_StatusFlag_Conv_t HS_STATUSFLAG_LOOKUP[] = {
+        { &HS_AppData.ExecMonLoaded,  HS_StatusFlag_LOADED_XCT },
+        { &HS_AppData.MsgActsLoaded,  HS_StatusFlag_LOADED_MAT },
+        { &HS_AppData.AppMonLoaded,   HS_StatusFlag_LOADED_AMT },
+        { &HS_AppData.EventMonLoaded, HS_StatusFlag_LOADED_EMT },
+        { &HS_AppData.CDSState,       HS_StatusFlag_CDS_IN_USE },
+    };
+
+    /*
+    ** Build the HK status flags byte
+    */
+    StatusFlags = 0;
+    StatusEntry = HS_STATUSFLAG_LOOKUP;
+    for (TableIndex = 0; TableIndex < (sizeof(HS_STATUSFLAG_LOOKUP) / sizeof(HS_StatusFlag_Conv_t)); ++TableIndex)
+    {
+        if (*(StatusEntry->LocalRef) == HS_State_ENABLED)
+        {
+            StatusFlags |= StatusEntry->Flag;
+        }
+        ++StatusEntry;
+    }
+
+    *StatusFlagsOut = StatusFlags;
+}
+
+/*----------------------------------------------------------------
+ *
+ * Application-scope internal function
+ * See description in header file for argument/return detail
+ *
+ *-----------------------------------------------------------------*/
+void HS_SetCDSData(uint16 ResetsPerformed, uint16 MaxResets)
+{
+    /*
+    ** Set CDS data and verification inverses
+    */
+    HS_AppData.CDSData.ResetsPerformed    = ResetsPerformed;
+    HS_AppData.CDSData.ResetsPerformedNot = ~HS_AppData.CDSData.ResetsPerformed;
+    HS_AppData.CDSData.MaxResets          = MaxResets;
+    HS_AppData.CDSData.MaxResetsNot       = ~HS_AppData.CDSData.MaxResets;
+    /*
+    ** Copy the data to the CDS if CDS Creation was successful
+    */
+    if (HS_AppData.CDSState == HS_State_ENABLED)
+    {
+        CFE_ES_CopyToCDS(HS_AppData.MyCDSHandle, &HS_AppData.CDSData);
+    }
 }

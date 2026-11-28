@@ -1,8 +1,7 @@
 /************************************************************************
- * NASA Docket No. GSC-18,920-1, and identified as “Core Flight
- * System (cFS) Health & Safety (HS) Application version 2.4.1”
+ * NASA Docket No. GSC-19,200-1, and identified as "cFS Draco"
  *
- * Copyright (c) 2021 United States Government as represented by the
+ * Copyright (c) 2023 United States Government as represented by the
  * Administrator of the National Aeronautics and Space Administration.
  * All Rights Reserved.
  *
@@ -32,7 +31,7 @@
 #include "utstubs.h"
 
 #include "cfe.h"
-#include "cfe_msg_dispatcher.h"
+#include "hs_eds_dispatcher.h"
 
 /*
 **********************************************************************************
@@ -48,7 +47,7 @@ void Test_HS_AppPipe(void)
      */
     CFE_SB_Buffer_t UtBuf;
 
-    UT_SetDeferredRetcode(UT_KEY(CFE_MSG_EdsDispatch), 1, CFE_SUCCESS);
+    UT_SetDeferredRetcode(UT_KEY(CFE_EDSMSG_Dispatch), 1, CFE_SUCCESS);
 
     memset(&UtBuf, 0, sizeof(UtBuf));
     UtAssert_VOIDCALL(HS_AppPipe(&UtBuf));
